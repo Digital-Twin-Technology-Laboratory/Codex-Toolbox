@@ -2,6 +2,27 @@ import XCTest
 @testable import CodexToolboxCore
 
 final class RankingEngineTests: XCTestCase {
+    func testOfficialAverageKeepsFirstBestAndIndividualMetrics() {
+        func row(_ model: String, _ effort: String, _ score: Double, _ cost: Double) -> ModelBenchmark {
+            let raw = benchmark(model + effort, iq: score, cost: cost, duration: cost)
+            return ModelBenchmark(id: raw.id, label: raw.label, model: model, reasoningEffort: effort,
+                                  latest: raw.latest, recentDays: [])
+        }
+        let rows = [row("a", "persistent", 140.1, 20), row("a", "max", 140.1, 10),
+                    row("a", "low", 134.7, 1), row("b", "max", 143.16, 5), row("b", "low", 126.9, 2)]
+        let iq = RankingEngine.modelMeans(rows)
+        XCTAssertEqual(iq.map(\.id), ["apersistent", "bmax"])
+        XCTAssertEqual(iq[0].value, 138.3, accuracy: 1e-8)
+        XCTAssertEqual(iq[0].formattedValue(mode: .localWeighted), "138.30")
+        let edge = RankingEngine.modelMeans([row("c", "high", 130.61499999999998, 3)])
+        XCTAssertEqual(edge[0].formattedValue(mode: .localWeighted), "130.61")
+        XCTAssertEqual(iq.first?.benchmark.latest?.score, 140.1)
+        XCTAssertEqual(RankingEngine.rank(rows, by: .cost).first?.id, "alow")
+        XCTAssertEqual(RankingEngine.rank(rows, by: .duration).count, 5)
+        XCTAssertEqual(RankingEngine.rank(rows, by: .overall).count, 5)
+        XCTAssertEqual(RankingEngine.rank(rows, by: .iq).first?.id, "bmax")
+    }
+
     func testSingleMetricRankingsUseCorrectDirection() {
         let models = [
             benchmark("quality", iq: 150, cost: 30, duration: 2000),

@@ -35,7 +35,8 @@ enum RankingTableLayout {
             let measured = rows.reduce((title as NSString).size(withAttributes: [.font: header]).width) { width, row in
                 let value = primary ? row.value : row.benchmark.value(for: column)
                 guard let value else { return width }
-                let text = MetricFormatter.detailValue(value, metric: column, overallMode: overallMode)
+                let text = primary ? row.formattedValue(mode: overallMode)
+                    : MetricFormatter.detailValue(value, metric: column, overallMode: overallMode)
                 return max(width, (text as NSString).size(withAttributes: [.font: numberFont]).width)
             }
             return (column, min(66, max(minimum, ceil(measured) + 4)))
@@ -145,13 +146,7 @@ struct RankRow: View {
     }
 
     private var valueText: some View {
-        Text(
-            MetricFormatter.detailValue(
-                ranked.value,
-                metric: ranked.metric,
-                overallMode: effectiveOverallMode
-            )
-        )
+        Text(ranked.formattedValue(mode: effectiveOverallMode))
             .font(.system(size: presentation == .compact ? 10 : 11, weight: .bold, design: .rounded))
             .monospacedDigit()
             .foregroundStyle(dashboardTheme.palette.accent(for: ranked.metric))
@@ -234,7 +229,7 @@ struct RankRow: View {
     }
 
     private var accessibilityDescription: String {
-        let primary = "第 \(ranked.position) 名，\(ranked.benchmark.label)，\(ranked.metric.displayName(scoreLabel: scoreLabel, overallMode: effectiveOverallMode)) \(MetricFormatter.detailValue(ranked.value, metric: ranked.metric, overallMode: effectiveOverallMode))"
+        let primary = "第 \(ranked.position) 名，\(ranked.benchmark.label)，\(ranked.metric.displayName(scoreLabel: scoreLabel, overallMode: effectiveOverallMode)) \(ranked.formattedValue(mode: effectiveOverallMode))"
         let status = statusText.map { "，\($0)" } ?? ""
         guard shouldShowExpandedMetrics else { return primary + status }
         return "\(primary)\(status)，其他指标：\(expandedMetricSummary)"

@@ -68,11 +68,9 @@ struct MenuBarLabel: View {
 
                             if appModel.settings.showsMenuBarDetails {
                                 Text(
-                                    MetricFormatter.menuBarValue(
-                                        ranked.value,
-                                        metric: ranked.metric,
-                                        overallMode: ranked.overallMode
-                                            ?? appModel.settings.overallRankingMode
+                                    ranked.formattedValue(
+                                        mode: ranked.overallMode ?? appModel.settings.overallRankingMode,
+                                        compact: true
                                     )
                                 )
                                     .monospacedDigit()
@@ -153,11 +151,7 @@ struct MenuBarLabel: View {
         ranking.map { ranked in
             "第 \(ranked.position) 名 \(ranked.benchmark.label) "
                 + "\(ranked.metric.displayName(scoreLabel: appModel.radarScoreLabel, overallMode: ranked.overallMode ?? appModel.settings.overallRankingMode)) "
-                + MetricFormatter.detailValue(
-                    ranked.value,
-                    metric: ranked.metric,
-                    overallMode: ranked.overallMode ?? appModel.settings.overallRankingMode
-                )
+                + ranked.formattedValue(mode: ranked.overallMode ?? appModel.settings.overallRankingMode)
         }
         .joined(separator: "，")
     }

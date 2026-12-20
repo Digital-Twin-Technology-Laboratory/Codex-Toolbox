@@ -8,7 +8,14 @@ public struct RankedModel: Identifiable, Hashable, Sendable {
     public let percentileScore: Double
     public let overallMode: OverallRankingMode?
 
+    public let isModelMean: Bool
     public var id: String { benchmark.id }
+
+    public func formattedValue(mode: OverallRankingMode, compact: Bool = false) -> String {
+        if isModelMean { return String(format: "%.2f", value) }
+        return compact ? MetricFormatter.menuBarValue(value, metric: metric, overallMode: mode)
+                       : MetricFormatter.detailValue(value, metric: metric, overallMode: mode)
+    }
 
     public init(
         benchmark: ModelBenchmark,
@@ -16,10 +23,12 @@ public struct RankedModel: Identifiable, Hashable, Sendable {
         position: Int,
         value: Double,
         percentileScore: Double,
+        isModelMean: Bool = false,
         overallMode: OverallRankingMode? = nil
     ) {
         self.benchmark = benchmark
         self.metric = metric
+        self.isModelMean = isModelMean
         self.position = position
         self.value = value
         self.percentileScore = percentileScore
@@ -28,6 +37,29 @@ public struct RankedModel: Identifiable, Hashable, Sendable {
 }
 
 public enum RankingEngine {
+    public static let officialFiveTaskID = "five-nailong-weighted-150-20261212"
+
+    /// Preserve the source order for ties. Build 66 caches also retain this order.
+    public static func modelMeans(_ sourceRows: [ModelBenchmark]) -> [RankedModel] {
+        let groups = Dictionary(grouping: sourceRows, by: \.model)
+        let candidates = groups.values.compactMap { rows -> Candidate? in
+            let scores = rows.compactMap { $0.latest?.score }
+            guard scores.count == rows.count, scores.allSatisfy(\.isFinite),
+                  let maximum = scores.max(),
+                  let best = rows.first(where: { $0.latest?.score == maximum }) else { return nil }
+            let mean = scores.reduce(0, +) / Double(scores.count)
+            return Candidate(benchmark: best, value: mean)
+        }.sorted {
+            if $0.value != $1.value { return $0.value > $1.value }
+            return $0.benchmark.id < $1.benchmark.id
+        }
+        let percentiles = percentileScores(candidates)
+        return candidates.enumerated().map { index, candidate in
+            RankedModel(benchmark: candidate.benchmark, metric: .iq, position: index + 1,
+                        value: candidate.value, percentileScore: percentiles[candidate.benchmark.id] ?? 0, isModelMean: true)
+        }
+    }
+
     public static func rank(
         _ benchmarks: [ModelBenchmark],
         by metric: RankingMetric,
