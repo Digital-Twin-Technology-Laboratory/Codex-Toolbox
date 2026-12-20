@@ -172,7 +172,7 @@ struct RankRow: View {
         case "mean": "平均费用"
         default: "费用（聚合方式未提供）"
         }
-        let duration = latest?.isFourTaskTotal == true ? "四题合计耗时" : "平均耗时"
+        let duration = latest?.taskDurationLabel ?? "平均耗时"
         return ranked.benchmark.label + "\n" + price + " · USD\n\(duration) · 分钟\n通过/计分样本：\(latest?.passed.map(String.init) ?? "未提供")/\(latest?.tasks.map(String.init) ?? "未提供")\n费用样本：\(latest?.priceSamples.map(String.init) ?? "未提供") · 耗时样本：\(latest?.durationSamples.map(String.init) ?? "未提供")"
     }
 
@@ -242,7 +242,12 @@ struct RankRow: View {
 
 
 extension BenchmarkRecord {
-    var isFourTaskTotal: Bool {
-        tasks == 4 && priceAggregation == "sum" && priceBasis == "api_equivalent_estimate"
+    var taskDurationLabel: String? {
+        guard priceAggregation == "sum", priceBasis == "api_equivalent_estimate" else { return nil }
+        switch tasks {
+        case 4: return "四题合计耗时"
+        case 5: return "五题合计耗时"
+        default: return nil
+        }
     }
 }

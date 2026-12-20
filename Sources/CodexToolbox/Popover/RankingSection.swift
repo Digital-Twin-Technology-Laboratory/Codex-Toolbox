@@ -206,14 +206,14 @@ struct RankingSection: View {
 
     private var metricExplanation: String? {
         guard presentation == .expanded else { return nil }
-        let fourTask = visibleRankings.first?.benchmark.latest?.isFourTaskTotal == true
+        let durationLabel = visibleRankings.first?.benchmark.latest?.taskDurationLabel
         switch metric {
         case .iq:
             return scoreLabel + " · 越高越好"
         case .cost:
-            return fourTask ? "API 等价估算合计 · 越低越好" : "费用 · 越低越好（详见每项统计口径）"
+            return durationLabel != nil ? "API 等价估算合计 · 越低越好" : "费用 · 越低越好（详见每项统计口径）"
         case .duration:
-            return fourTask ? "四题合计耗时 · 越低越好" : "平均耗时 · 越低越好"
+            return (durationLabel ?? "平均耗时") + " · 越低越好"
         case .overall:
             switch overallMode {
             case .localWeighted:
