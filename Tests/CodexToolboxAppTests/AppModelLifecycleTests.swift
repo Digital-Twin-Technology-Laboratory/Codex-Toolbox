@@ -30,6 +30,33 @@ final class AppModelLifecycleTests: XCTestCase, @unchecked Sendable {
     }
 
     @MainActor
+    func testRankingsFollowVisibilityButChecksDoNotInvalidateTrends() throws {
+        let model = try model(reader: GatedUsageReader())
+        let row = ModelBenchmark(id: "test", label: "Astra", model: "gpt-6.3-astra", reasoningEffort: "persistent",
+            latest: BenchmarkRecord(date: "", score: 123, status: nil, passed: nil, tasks: 4, wallSeconds: 10, costUSD: 2),
+            recentDays: [])
+        let snapshot = RadarSnapshot(schemaVersion: "test", sourceMonitoredAt: nil,
+            fetchedAt: Date(), benchmarks: [row], validators: CacheValidators())
+        model.repositoryState = RadarRepositoryState(snapshot: snapshot, costHistory: [], isStale: false, errorMessage: nil)
+        let revision = model.radarContentRevision
+        for metric in RankingMetric.allCases {
+            XCTAssertEqual(model.rankings(for: metric).map(\.id), ["test"])
+        }
+        model.repositoryState = RadarRepositoryState(snapshot: snapshot, costHistory: [], isStale: true,
+            errorMessage: nil, checkedAt: Date(), refreshFailed: true)
+        XCTAssertEqual(model.radarContentRevision, revision)
+        model.settings.setModelFamily(row.catalogEntry.familyID, isVisible: false)
+        XCTAssertTrue(model.rankings(for: .iq).isEmpty)
+        model.settings.setModelFamily(row.catalogEntry.familyID, isVisible: true)
+        model.settings.overallRankingMode = .radarCostEfficiency
+        XCTAssertEqual(model.rankings(for: .iq).count, 1)
+        XCTAssertTrue(model.rankings(for: .overall).isEmpty)
+        model.repositoryState = .empty
+        XCTAssertNotEqual(model.radarContentRevision, revision)
+        XCTAssertTrue(model.rankings(for: .iq).isEmpty)
+    }
+
+    @MainActor
     func testNewCostModeDuringReadDiscardsOldResultAndRunsLatestRequest() async throws {
         let reader = GatedUsageReader()
         let model = try model(reader: reader)

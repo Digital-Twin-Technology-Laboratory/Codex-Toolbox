@@ -242,7 +242,9 @@ public struct RateCardManifest: Codable, Hashable, Sendable {
                 + Double(breakdown.outputTokens) * rate.outputCreditsPerMillion
         ) / 1_000_000
         if context.isFast == true {
-            guard let multiplier = version.fastMultiplier(for: modelID) else { return nil }
+            guard let multiplier = version.fastMultiplier(
+                for: modelID, rateID: rate.id, plan: context.planType, at: timestamp
+            ) else { return nil }
             credits *= multiplier
         }
         guard credits.isFinite else { return nil }
@@ -255,11 +257,28 @@ public struct RateCardManifest: Codable, Hashable, Sendable {
     }
 }
 
+struct FastPlanRates: Codable, Hashable, Sendable {
+    let personal: [String: Double]
+    let businessModels: [String]
+    let businessUntil: String
+
+    private enum CodingKeys: String, CodingKey {
+        case personal
+        case businessModels = "business_models"
+        case businessUntil = "business_until"
+    }
+
+    var lastBusinessDay: Date? {
+        try? Date(businessUntil + "T00:00:00Z", strategy: .iso8601)
+    }
+}
+
 public struct RateCardVersion: Codable, Hashable, Sendable {
     public let id: String
     public let effectiveAt: String
     public let models: [ModelTokenRate]
     public let fastMultipliers: [FastRateMultiplier]
+    let fastPlanRates: FastPlanRates?
     public let legacyModels: [LegacyMessageRate]
 
     private enum CodingKeys: String, CodingKey {
@@ -267,6 +286,7 @@ public struct RateCardVersion: Codable, Hashable, Sendable {
         case effectiveAt = "effective_at"
         case models
         case fastMultipliers = "fast_multipliers"
+        case fastPlanRates = "fast_plan_rates"
         case legacyModels = "legacy_models"
     }
 
@@ -281,10 +301,21 @@ public struct RateCardVersion: Codable, Hashable, Sendable {
         self.effectiveAt = effectiveAt
         self.models = models
         self.fastMultipliers = fastMultipliers
+        self.fastPlanRates = nil
         self.legacyModels = legacyModels
     }
 
     func validate() throws {
+        if let rules = fastPlanRates {
+            let known = Set(models.map(\.id))
+            guard !rules.personal.isEmpty, Set(rules.personal.keys).isSubset(of: known),
+                  rules.personal.values.allSatisfy({ $0.isFinite && $0 > 1 }),
+                  Set(rules.businessModels).count == rules.businessModels.count,
+                  Set(rules.businessModels).isSubset(of: known),
+                  rules.businessUntil.count == 10, rules.lastBusinessDay != nil else {
+                throw RateCardValidationError.invalidRate
+            }
+        }
         guard !id.isEmpty,
               (try? Date(effectiveAt, strategy: .iso8601)) != nil,
               Set(models.map(\.id)).count == models.count,
@@ -311,9 +342,22 @@ public struct RateCardVersion: Codable, Hashable, Sendable {
             .max { $0.longestMatchingAlias(in: modelID) < $1.longestMatchingAlias(in: modelID) }
     }
 
-    func fastMultiplier(for modelID: String) -> Double? {
-        fastMultipliers
-            .filter { modelID.lowercased().contains($0.modelPrefix.lowercased()) }
+    func fastMultiplier(for modelID: String, rateID: String, plan: String?, at timestamp: Date) -> Double? {
+        if let rules = fastPlanRates, rules.personal[rateID] != nil || rules.businessModels.contains(rateID) {
+            switch plan {
+            case "pro", "plus": return rules.personal[rateID]
+            case "business", "team":
+                guard rules.businessModels.contains(rateID), let lastDay = rules.lastBusinessDay,
+                      timestamp < lastDay.addingTimeInterval(86_400) else { return nil }
+                return 1
+            default: return nil
+            }
+        }
+        return fastMultipliers
+            .filter {
+                let prefix = $0.modelPrefix.lowercased()
+                return modelID.lowercased() == prefix || modelID.lowercased().hasPrefix(prefix + "-")
+            }
             .max { $0.modelPrefix.count < $1.modelPrefix.count }?
             .multiplier
     }
@@ -359,8 +403,8 @@ public struct ModelTokenRate: Codable, Hashable, Sendable {
     func matches(_ modelID: String) -> Bool { longestMatchingAlias(in: modelID) > 0 }
 
     func longestMatchingAlias(in modelID: String) -> Int {
-        let normalized = modelID.lowercased()
-        return aliases.map { $0.lowercased() }.filter(normalized.contains).map(\.count).max() ?? 0
+        let normalized = modelID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return aliases.map { $0.lowercased() }.filter { $0 == normalized }.map(\.count).max() ?? 0
     }
 }
 
@@ -399,8 +443,8 @@ public struct LegacyMessageRate: Codable, Hashable, Sendable {
     func matches(_ modelID: String) -> Bool { longestMatchingAlias(in: modelID) > 0 }
 
     func longestMatchingAlias(in modelID: String) -> Int {
-        let normalized = modelID.lowercased()
-        return aliases.map { $0.lowercased() }.filter(normalized.contains).map(\.count).max() ?? 0
+        let normalized = modelID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return aliases.map { $0.lowercased() }.filter { $0 == normalized }.map(\.count).max() ?? 0
     }
 }
 

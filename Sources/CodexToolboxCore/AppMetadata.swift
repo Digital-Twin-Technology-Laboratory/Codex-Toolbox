@@ -4,20 +4,13 @@ public enum AppMetadata {
     public static let displayName = "Codex Toolbox"
     public static let bundleIdentifier = "io.github.zzzzzzjw.ShowCodexIQ"
     public static let radarURL = URL(string: "https://codexradar.com/")!
-    public static let radarJSONURL = URL(
-        string: "https://zjwspace.cn/api/codex-toolbox/v1/radar.json"
-    )!
-    public static let stationRecommendationsURL = URL(
-        string: "https://zjwspace.cn/api/codex-toolbox/v1/recommendations.json"
-    )!
+    private static let feedBase = URL(string: "https://toolbox.zy3dprint.cn/api/codex-toolbox/v1/")!
+    public static let radarJSONURL = feedBase.appendingPathComponent("radar.json")
+    public static let stationRecommendationsURL = feedBase.appendingPathComponent("recommendations.json")
+    public static let rateCardManifestURL = feedBase.appendingPathComponent("codex-rate-card.json")
+    public static let apiPriceManifestURL = feedBase.appendingPathComponent("api-price-card.json")
     public static let repositoryURL = URL(
         string: "https://github.com/Digital-Twin-Technology-Laboratory/Codex-Toolbox"
-    )!
-    public static let rateCardManifestURL = URL(
-        string: "https://zjwspace.cn/api/codex-toolbox/v1/codex-rate-card.json"
-    )!
-    public static let apiPriceManifestURL = URL(
-        string: "https://zjwspace.cn/api/codex-toolbox/v1/api-price-card.json"
     )!
     public static let releasesURL = repositoryURL.appendingPathComponent("releases")
     public static let latestReleasePageURL = releasesURL.appendingPathComponent("latest")

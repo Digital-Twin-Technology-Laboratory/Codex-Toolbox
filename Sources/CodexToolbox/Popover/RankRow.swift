@@ -1,5 +1,6 @@
 import CodexToolboxCore
 import SwiftUI
+import AppKit
 
 enum RankingTableLayout {
     static let medalWidth: CGFloat = 22
@@ -20,8 +21,25 @@ enum RankingTableLayout {
         }
     }
 
-    static func auxiliaryColumnWidth(metricCount: Int) -> CGFloat {
-        metricCount == 3 ? 42 : 54
+    static func widths(for metric: RankingMetric, rows: [RankedModel], scoreLabel: String,
+                       overallMode: OverallRankingMode) -> [RankingMetric: CGFloat] {
+        let others = auxiliaryMetrics(for: metric)
+        let header = NSFont.systemFont(ofSize: 8, weight: .semibold)
+        return Dictionary(uniqueKeysWithValues: ([metric] + others).map { column in
+            let primary = column == metric
+            let minimum: CGFloat = primary ? primaryValueWidth : (others.count == 3 ? 42 : 54)
+            let title = column.displayName(scoreLabel: scoreLabel, overallMode: overallMode)
+            let numberFont = NSFont.monospacedDigitSystemFont(
+                ofSize: primary ? 11 : 9.5, weight: primary ? .bold : .semibold
+            )
+            let measured = rows.reduce((title as NSString).size(withAttributes: [.font: header]).width) { width, row in
+                let value = primary ? row.value : row.benchmark.value(for: column)
+                guard let value else { return width }
+                let text = MetricFormatter.detailValue(value, metric: column, overallMode: overallMode)
+                return max(width, (text as NSString).size(withAttributes: [.font: numberFont]).width)
+            }
+            return (column, min(66, max(minimum, ceil(measured) + 4)))
+        })
     }
 }
 
@@ -31,6 +49,7 @@ struct RankRow: View {
     let showsExpandedMetrics: Bool
     let overallMode: OverallRankingMode
     let compactModelName: String
+    let columnWidths: [RankingMetric: CGFloat]
 
     @Environment(\.dashboardTheme) private var dashboardTheme
     @Environment(\.radarScoreLabel) private var scoreLabel
@@ -54,13 +73,8 @@ struct RankRow: View {
                 .frame(width: RankingTableLayout.medalWidth, height: RankingTableLayout.medalWidth)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(presentation == .expanded ? ranked.benchmark.label : compactModelName)
-                    .font(.system(size: presentation == .expanded ? 12 : 11, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-                    .allowsTightening(true)
-                    .layoutPriority(2)
-                    .help(benchmarkExplanation)
+                modelName(presentation == .expanded ? ranked.benchmark.label : compactModelName,
+                          size: presentation == .expanded ? 12 : 11)
                 if let statusText {
                     Text(statusText)
                         .font(.system(size: 9))
@@ -75,16 +89,16 @@ struct RankRow: View {
                 HStack(spacing: RankingTableLayout.metricSpacing) {
                     ForEach(expandedMetrics, id: \.self) { metric in
                         expandedMetricCell(metric)
-                            .frame(width: expandedMetricColumnWidth, alignment: .trailing)
+                            .frame(width: columnWidths[metric], alignment: .trailing)
                     }
                 }
                 .fixedSize(horizontal: true, vertical: false)
             }
 
             valueText
-                .frame(width: RankingTableLayout.primaryValueWidth, alignment: .trailing)
+                .frame(width: columnWidths[ranked.metric] ?? RankingTableLayout.primaryValueWidth, alignment: .trailing)
         }
-        .frame(height: presentation == .expanded ? 27 : 25)
+        .frame(minHeight: presentation == .expanded ? 27 : 25)
     }
 
     private var compactBody: some View {
@@ -92,16 +106,32 @@ struct RankRow: View {
             HStack(spacing: 5) {
                 medal
                     .frame(width: 18, height: 18)
-                Text(compactModelName)
-                    .font(.system(size: 9, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.78)
-                    .allowsTightening(true)
-                    .help(benchmarkExplanation)
+                modelName(compactModelName, size: 9)
             }
             valueText
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
+    }
+
+    private func modelName(_ name: String, size: CGFloat) -> some View {
+        let effort = presentation == .expanded ? ranked.benchmark.reasoningEffort
+            : ModelCatalog.compactEffortLabel(ranked.benchmark.reasoningEffort)
+        let suffix = " " + effort
+        return ViewThatFits(in: .horizontal) {
+            Text(name).fixedSize()
+            Text(name).font(.system(size: size * 0.82, weight: .semibold)).fixedSize()
+            if name.hasSuffix(suffix) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(String(name.dropLast(suffix.count))).lineLimit(2).minimumScaleFactor(0.82)
+                    Text(effort).fixedSize(horizontal: false, vertical: true)
+                }
+            } else {
+                Text(name).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.system(size: size, weight: .semibold))
+        .fixedSize(horizontal: false, vertical: true)
+        .help(benchmarkExplanation)
     }
 
     private var medal: some View {
@@ -140,8 +170,15 @@ struct RankRow: View {
 
     private var benchmarkExplanation: String {
         let latest = ranked.benchmark.latest
-        let price = latest?.priceAggregation == "median" ? "费用中位数" : latest?.priceAggregation == "mean" ? "平均费用" : "费用（聚合方式未提供）"
-        return ranked.benchmark.label + "\n" + price + " · USD\n平均耗时 · 分钟\n通过/计分样本：\(latest?.passed.map(String.init) ?? "未提供")/\(latest?.tasks.map(String.init) ?? "未提供")\n费用样本：\(latest?.priceSamples.map(String.init) ?? "未提供") · 耗时样本：\(latest?.durationSamples.map(String.init) ?? "未提供")"
+        let price: String = switch latest?.priceAggregation {
+        case "sum" where latest?.priceBasis == "api_equivalent_estimate": "API 等价估算费用合计"
+        case "sum": "费用合计"
+        case "median": "费用中位数"
+        case "mean": "平均费用"
+        default: "费用（聚合方式未提供）"
+        }
+        let duration = latest?.isFourTaskTotal == true ? "四题合计耗时" : "平均耗时"
+        return ranked.benchmark.label + "\n" + price + " · USD\n\(duration) · 分钟\n通过/计分样本：\(latest?.passed.map(String.init) ?? "未提供")/\(latest?.tasks.map(String.init) ?? "未提供")\n费用样本：\(latest?.priceSamples.map(String.init) ?? "未提供") · 耗时样本：\(latest?.durationSamples.map(String.init) ?? "未提供")"
     }
 
     private var statusText: String? {
@@ -157,10 +194,6 @@ struct RankRow: View {
     private var shouldShowExpandedMetrics: Bool {
         presentation == .expanded
             && showsExpandedMetrics
-    }
-
-    private var expandedMetricColumnWidth: CGFloat {
-        RankingTableLayout.auxiliaryColumnWidth(metricCount: expandedMetrics.count)
     }
 
     @ViewBuilder
@@ -209,5 +242,12 @@ struct RankRow: View {
 
     private var effectiveOverallMode: OverallRankingMode {
         ranked.overallMode ?? overallMode
+    }
+}
+
+
+extension BenchmarkRecord {
+    var isFourTaskTotal: Bool {
+        tasks == 4 && priceAggregation == "sum" && priceBasis == "api_equivalent_estimate"
     }
 }

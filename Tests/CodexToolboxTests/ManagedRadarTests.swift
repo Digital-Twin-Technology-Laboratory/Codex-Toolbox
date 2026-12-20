@@ -202,6 +202,35 @@ final class ManagedRadarTests: XCTestCase {
         XCTAssertNil(result.validators.etag); XCTAssertNil(result.validators.lastModified)
     }
 
+    func testRadarValidatorsAreScopedToTheFullManagedEndpoint() async throws {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [ManagedURLProtocol.self]
+        let client = URLSessionRadarClient(session: URLSession(configuration: config))
+        defer { ManagedURLProtocol.handler = nil }
+        let endpoint = AppMetadata.radarJSONURL
+        let bytes = try payload()
+        ManagedURLProtocol.handler = { request in
+            XCTAssertNil(request.value(forHTTPHeaderField: "If-None-Match"))
+            XCTAssertNil(request.value(forHTTPHeaderField: "If-Modified-Since"))
+            return (HTTPURLResponse(url: endpoint, statusCode: 200, httpVersion: nil, headerFields: ["ETag":"new"])!, bytes)
+        }
+        let old = CacheValidators(etag: "old", lastModified: "old", sourceURL: "https://old.example/" + endpoint.lastPathComponent)
+        guard case let .modified(value) = try await client.fetch(cacheValidators: old) else { return XCTFail() }
+        XCTAssertEqual(value.validators.sourceURL, endpoint.absoluteString)
+        ManagedURLProtocol.handler = { request in
+            XCTAssertEqual(request.value(forHTTPHeaderField: "If-None-Match"), "new")
+            return (HTTPURLResponse(url: endpoint, statusCode: 304, httpVersion: nil, headerFields: [:])!, Data())
+        }
+        guard case .notModified = try await client.fetch(cacheValidators: value.validators) else { return XCTFail() }
+        ManagedURLProtocol.handler = { _ in
+            (HTTPURLResponse(url: endpoint, statusCode: 304, httpVersion: nil, headerFields: [:])!, Data())
+        }
+        do {
+            _ = try await client.fetch(cacheValidators: old)
+            XCTFail("Unsolicited 304 must not bless a legacy snapshot")
+        } catch RadarClientError.invalidResponse {}
+    }
+
     func testHTTP304WithoutCacheFailsSafely() async {
         let repository = RadarRepository(client: ManagedQueueClient([.notModified(CacheValidators())]), store: ManagedMemoryStore())
         let result = await repository.refresh()
@@ -218,7 +247,7 @@ final class ManagedRadarTests: XCTestCase {
         XCTAssertTrue(result.refreshFailed)
         XCTAssertTrue(result.isStale)
     }
-    func testRefreshResultIgnoresPublicationBookkeepingAndKeepsHistoricalStatus() async throws {
+    func testUpstreamErrorReportsFailedFor200And304AndKeepsHistory() async throws {
         let original = try snapshot(payload())
         let newer = try snapshot(payload {
             $0["revision"] = 20; $0["checkedAt"] = "2026-10-06T12:00:00Z"
@@ -227,10 +256,10 @@ final class ManagedRadarTests: XCTestCase {
         let repository = RadarRepository(client: ManagedQueueClient([.modified(newer), .notModified(CacheValidators(etag: "new"))]), store: ManagedMemoryStore(original))
         _ = await repository.loadCached()
         let checked = await repository.refresh()
-        XCTAssertEqual(RadarRefreshResult.comparing(previous: original, current: checked), .unchanged)
+        XCTAssertEqual(RadarRefreshResult.comparing(previous: original, current: checked), .failed)
         XCTAssertTrue(checked.isStale)
         let unchanged = await repository.refresh()
-        XCTAssertEqual(RadarRefreshResult.comparing(previous: newer, current: unchanged), .unchanged)
+        XCTAssertEqual(RadarRefreshResult.comparing(previous: newer, current: unchanged), .failed)
         XCTAssertTrue(unchanged.isStale)
     }
 

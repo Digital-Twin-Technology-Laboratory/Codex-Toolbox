@@ -53,6 +53,7 @@ public final class URLSessionRadarClient: RadarClient, @unchecked Sendable {
     }
 
     private func fetchOnce(cacheValidators: CacheValidators?) async throws -> RadarFetchResult {
+        let cacheValidators = cacheValidators?.applies(to: endpoint) == true ? cacheValidators : nil
         var request = URLRequest(url: endpoint)
         request.httpMethod = "GET"
         request.timeoutInterval = 15
@@ -80,10 +81,12 @@ public final class URLSessionRadarClient: RadarClient, @unchecked Sendable {
         }
         let validators = CacheValidators(
             etag: http.value(forHTTPHeaderField: "ETag") ?? (http.statusCode == 304 ? cacheValidators?.etag : nil),
-            lastModified: http.value(forHTTPHeaderField: "Last-Modified") ?? (http.statusCode == 304 ? cacheValidators?.lastModified : nil)
+            lastModified: http.value(forHTTPHeaderField: "Last-Modified") ?? (http.statusCode == 304 ? cacheValidators?.lastModified : nil),
+            sourceURL: endpoint.absoluteString
         )
 
         if http.statusCode == 304 {
+            guard cacheValidators != nil else { throw RadarClientError.invalidResponse }
             return .notModified(validators)
         }
         guard (200...299).contains(http.statusCode) else {

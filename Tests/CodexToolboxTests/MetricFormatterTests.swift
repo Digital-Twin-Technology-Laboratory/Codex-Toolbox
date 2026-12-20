@@ -44,33 +44,38 @@ final class MetricFormatterTests: XCTestCase {
     }
 
     func testBenchmarkDateFormatting() {
-        XCTAssertEqual(MetricFormatter.benchmarkDateLabel("2026-07-13-pm"), "2026-07-13 · PM")
-        XCTAssertEqual(MetricFormatter.benchmarkDateLabel("2026-07-13-am_2"), "2026-07-13 · AM")
+        func label(_ value: String, includesDetailedTime: Bool = true) -> String {
+            MetricFormatter.benchmarkDateLabel(value, includesDetailedTime: includesDetailedTime,
+                                               timeZone: TimeZone(secondsFromGMT: 8 * 3600)!)
+        }
+        XCTAssertEqual(label("2026-12-11T18:49:33.603274Z"), "2026-12-12 · 02:49:33")
+        XCTAssertEqual(label("2026-07-13-pm"), "2026-07-13 · PM")
+        XCTAssertEqual(label("2026-07-13-am_2"), "2026-07-13 · AM")
         XCTAssertEqual(
-            MetricFormatter.benchmarkDateLabel("2026-07-17T13:03:49+08:00"),
+            label("2026-07-17T13:03:49+08:00"),
             "2026-07-17 · 13:03:49"
         )
         XCTAssertEqual(
-            MetricFormatter.benchmarkDateLabel("2026-07-17T07:03:49.123Z"),
-            "2026-07-17 · 07:03:49"
+            label("2026-07-17T07:03:49.123Z"),
+            "2026-07-17 · 15:03:49"
         )
         XCTAssertEqual(
-            MetricFormatter.benchmarkDateLabel("2026-07-17T00:00:00Z"),
-            "2026-07-17 · 00:00:00"
+            label("2026-07-17T00:00:00Z"),
+            "2026-07-17 · 08:00:00"
         )
         XCTAssertEqual(
-            MetricFormatter.benchmarkDateLabel("2026-07-17T12:00:00Z"),
-            "2026-07-17 · 12:00:00"
+            label("2026-07-17T12:00:00Z"),
+            "2026-07-17 · 20:00:00"
         )
         XCTAssertEqual(
-            MetricFormatter.benchmarkDateLabel(
+            label(
                 "2026-07-17T13:03:49+08:00",
                 includesDetailedTime: false
             ),
             "2026-07-17 · PM"
         )
-        XCTAssertEqual(MetricFormatter.benchmarkDateLabel("2026-07-17T24:03:49Z"), "2026-07-17")
-        XCTAssertEqual(MetricFormatter.benchmarkDateLabel("2026-07-13"), "2026-07-13")
-        XCTAssertEqual(MetricFormatter.benchmarkDateLabel("unknown"), "unknown")
+        XCTAssertEqual(label("2026-07-17T24:03:49Z"), "2026-07-17")
+        XCTAssertEqual(label("2026-07-13"), "2026-07-13")
+        XCTAssertEqual(label("unknown"), "unknown")
     }
 }

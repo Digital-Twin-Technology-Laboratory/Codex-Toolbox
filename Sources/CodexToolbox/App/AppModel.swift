@@ -76,7 +76,47 @@ final class AppModel {
     private var didStart = false
 
     private(set) var radarContentRevision = UUID()
-    var repositoryState: RadarRepositoryState = .empty { didSet { radarContentRevision = UUID() } }
+    var repositoryState: RadarRepositoryState = .empty {
+        didSet {
+            let old = oldValue.snapshot, new = repositoryState.snapshot
+            if old?.managed?.generation != new?.managed?.generation || old?.semanticsKey != new?.semanticsKey
+                || old?.benchmarks != new?.benchmarks || oldValue.costHistory != repositoryState.costHistory {
+                radarContentRevision = UUID()
+            }
+        }
+    }
+
+    private struct RankingKey: Equatable {
+        let revision: UUID
+        let visibility: ModelVisibilityDefaultMode
+        let providers: [String: Bool]
+        let families: [String: Bool]
+        let weights: RankingWeights
+        let mode: OverallRankingMode
+    }
+
+    private struct Rankings {
+        let key: RankingKey
+        let all: [ModelBenchmark]
+        let visible: [ModelBenchmark]
+        let rows: [RankingMetric: [RankedModel]]
+    }
+
+    @ObservationIgnored private var cachedRankings: Rankings?
+    private var rankings: Rankings {
+        let key = RankingKey(revision: radarContentRevision, visibility: settings.modelVisibilityDefaultMode,
+            providers: settings.modelProviderVisibilityOverrides, families: settings.modelFamilyVisibilityOverrides,
+            weights: settings.rankingWeights, mode: settings.overallRankingMode)
+        if let cachedRankings, cachedRankings.key == key { return cachedRankings }
+        let all = ModelCatalog.sorted(snapshot?.benchmarks ?? [])
+        let visible = all.filter(settings.isModelVisible)
+        let rows = Dictionary(uniqueKeysWithValues: RankingMetric.allCases.map { metric in
+            (metric, RankingEngine.rank(visible, by: metric, weights: key.weights, overallMode: key.mode))
+        })
+        let result = Rankings(key: key, all: all, visible: visible, rows: rows)
+        cachedRankings = result
+        return result
+    }
     var stationRecommendationState: StationRecommendationRepositoryState = .empty
     var rateCardState: RateCardRepositoryState
     var apiPriceCardState: APIPriceCardRepositoryState
@@ -169,7 +209,7 @@ final class AppModel {
     var costHistory: [CostHistoryPoint] { repositoryState.costHistory }
     var isStale: Bool {
         repositoryState.isStale
-            || (snapshot?.sourceMonitoredAt.flatMap(MetricFormatter.sourceDate).map { Date().timeIntervalSince($0) > 24 * 3600 } ?? false)
+            || (snapshot.map { Date().timeIntervalSince($0.fetchedAt) > 24 * 3600 } ?? false)
             || ((snapshot?.managed?.checkedAt).flatMap(MetricFormatter.sourceDate).map { Date().timeIntervalSince($0) > 6.5 * 3600 } ?? false)
     }
     var errorMessage: String? { repositoryState.errorMessage }
@@ -204,11 +244,11 @@ final class AppModel {
     var isAPIPriceCardStale: Bool { apiPriceCardState.isStale(now: Date()) }
 
     var availableModels: [ModelBenchmark] {
-        ModelCatalog.sorted(snapshot?.benchmarks ?? [])
+        rankings.all
     }
 
     var visibleModels: [ModelBenchmark] {
-        availableModels.filter(settings.isModelVisible)
+        rankings.visible
     }
 
     var menuBarRanking: [RankedModel] {
@@ -216,12 +256,7 @@ final class AppModel {
     }
 
     func rankings(for metric: RankingMetric) -> [RankedModel] {
-        RankingEngine.rank(
-            visibleModels,
-            by: metric,
-            weights: settings.rankingWeights,
-            overallMode: settings.overallRankingMode
-        )
+        rankings.rows[metric] ?? []
     }
 
     func start() async {

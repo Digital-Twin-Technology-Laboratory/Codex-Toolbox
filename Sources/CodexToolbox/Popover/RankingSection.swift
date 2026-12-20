@@ -88,9 +88,12 @@ struct RankingSection: View {
     }
 
     private var rankingContent: some View {
-        VStack(spacing: contentSpacing) {
+        let widths = showsMetricTable ? RankingTableLayout.widths(
+            for: metric, rows: visibleRankings, scoreLabel: scoreLabel, overallMode: overallMode
+        ) : [:]
+        return VStack(spacing: contentSpacing) {
             if showsMetricTable {
-                metricTableHeader
+                metricTableHeader(widths)
                 Divider()
             }
 
@@ -100,7 +103,8 @@ struct RankingSection: View {
                     presentation: presentation,
                     showsExpandedMetrics: showsExpandedMetrics,
                     overallMode: overallMode,
-                    compactModelName: compactModelName(ranked.benchmark)
+                    compactModelName: compactModelName(ranked.benchmark),
+                    columnWidths: widths
                 )
                 if ranked.id != visibleRankings.last?.id {
                     Divider()
@@ -132,12 +136,8 @@ struct RankingSection: View {
         return showsMetricTable ? 5 : 7
     }
 
-    private var metricTableHeader: some View {
+    private func metricTableHeader(_ widths: [RankingMetric: CGFloat]) -> some View {
         let auxiliaryMetrics = RankingTableLayout.auxiliaryMetrics(for: metric)
-        let auxiliaryColumnWidth = RankingTableLayout.auxiliaryColumnWidth(
-            metricCount: auxiliaryMetrics.count
-        )
-
         return HStack(spacing: RankingTableLayout.rowSpacing) {
             Color.clear
                 .frame(width: RankingTableLayout.medalWidth, height: 1)
@@ -147,18 +147,19 @@ struct RankingSection: View {
             HStack(spacing: RankingTableLayout.metricSpacing) {
                 ForEach(auxiliaryMetrics, id: \.self) { auxiliaryMetric in
                     Text(auxiliaryMetric.displayName(scoreLabel: scoreLabel))
-                        .frame(width: auxiliaryColumnWidth, alignment: .trailing)
+                        .frame(width: widths[auxiliaryMetric], alignment: .trailing)
                 }
             }
             .fixedSize(horizontal: true, vertical: false)
 
             Text(metric.displayName(scoreLabel: scoreLabel, overallMode: overallMode))
                 .foregroundStyle(tint.opacity(0.82))
-                .frame(width: RankingTableLayout.primaryValueWidth, alignment: .trailing)
+                .frame(width: widths[metric], alignment: .trailing)
         }
         .font(.system(size: 8, weight: .semibold))
         .foregroundStyle(.secondary)
-        .lineLimit(1)
+        .lineLimit(2)
+        .minimumScaleFactor(0.85)
         .accessibilityHidden(true)
     }
 
@@ -205,13 +206,14 @@ struct RankingSection: View {
 
     private var metricExplanation: String? {
         guard presentation == .expanded else { return nil }
+        let fourTask = visibleRankings.first?.benchmark.latest?.isFourTaskTotal == true
         switch metric {
         case .iq:
             return scoreLabel + " · 越高越好"
         case .cost:
-            return "费用 · 越低越好（详见每项统计口径）"
+            return fourTask ? "API 等价估算合计 · 越低越好" : "费用 · 越低越好（详见每项统计口径）"
         case .duration:
-            return "平均耗时 · 越低越好"
+            return fourTask ? "四题合计耗时 · 越低越好" : "平均耗时 · 越低越好"
         case .overall:
             switch overallMode {
             case .localWeighted:

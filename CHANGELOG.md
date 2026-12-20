@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-20
+
+Build 66。
+
+- 更新榜单、站长推荐、Credits 和 API 价格的稳定接口，升级时保留有效缓存。
+- 明确四题榜单的费用与耗时合计口径，优化模型长名称、列宽和趋势图计算。
+- 按套餐和上下文分档核对 Fast 费率与 API 估算。详见[发布说明](docs/releases/v1.5.0.md)。
+
 ## [1.4.2] - 2026-10-24
 
 Build 65。
@@ -342,7 +350,8 @@ Build 58。
 
 - 完善缺失指标、未知字段和并列排名的容错行为。
 
-[Unreleased]: https://github.com/Digital-Twin-Technology-Laboratory/Codex-Toolbox/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/Digital-Twin-Technology-Laboratory/Codex-Toolbox/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Digital-Twin-Technology-Laboratory/Codex-Toolbox/compare/v1.4.2...v1.5.0
 [1.4.0]: https://github.com/Digital-Twin-Technology-Laboratory/Codex-Toolbox/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/Digital-Twin-Technology-Laboratory/Codex-Toolbox/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/Digital-Twin-Technology-Laboratory/Codex-Toolbox/compare/v1.2.1...v1.3.0

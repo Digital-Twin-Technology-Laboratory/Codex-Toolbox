@@ -22,7 +22,7 @@ final class SmokeTests: XCTestCase {
         XCTAssertEqual(AppMetadata.build(in: nil), "0")
         XCTAssertEqual(
             AppMetadata.radarJSONURL.absoluteString,
-            "https://zjwspace.cn/api/codex-toolbox/v1/radar.json"
+            "https://toolbox.zy3dprint.cn/api/codex-toolbox/v1/radar.json"
         )
     }
 }

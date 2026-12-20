@@ -3,6 +3,30 @@ import Foundation
 import XCTest
 
 final class RateCardTests: XCTestCase {
+    func testFastRulesRequireExactModelPlanAndActiveBusinessWindow() throws {
+        let encoder = JSONEncoder()
+        var wire = try XCTUnwrap(JSONSerialization.jsonObject(with: encoder.encode(manifest())) as? [String: Any])
+        var versions = try XCTUnwrap(wire["versions"] as? [[String: Any]])
+        versions[1]["fast_plan_rates"] = [
+            "personal": ["sol": 2], "business_models": ["sol", "luna"], "business_until": "2026-12-31"
+        ]
+        wire["versions"] = versions
+        let card = try JSONDecoder().decode(RateCardManifest.self, from: JSONSerialization.data(withJSONObject: wire)).validated()
+        let tokens = UsageTokenBreakdown(inputTokens: 1_000_000, cachedInputTokens: 0, cacheWriteInputTokens: 0,
+                                        outputTokens: 0, reasoningOutputTokens: 0, totalTokens: 1_000_000)
+        func estimate(_ plan: String?, _ model: String = "gpt-5.6-sol", _ time: String = "2026-12-20T00:00:00Z") throws -> Double? {
+            let context = UsageExecutionContext(modelID: model, reasoningEffort: nil, serviceTier: "fast", planType: plan)
+            return card.credits(for: tokens, context: context, mode: .tokenBased, at: try Date(time, strategy: .iso8601))?.credits
+        }
+        XCTAssertEqual(try estimate("pro"), 250)
+        XCTAssertEqual(try estimate("business"), 125)
+        XCTAssertNil(try estimate("business", "gpt-5.6-sol", "2027-01-01T00:00:00Z"))
+        XCTAssertNil(try estimate("pro", "gpt-5.6-luna"))
+        XCTAssertNil(try estimate("unknown"))
+        XCTAssertNil(try estimate(nil))
+        XCTAssertNil(try estimate("pro", "gpt-5.6-sol-extra"))
+    }
+
     func testTokenCreditsExcludeCacheWritesAndDoNotDoubleReasoningOutput() throws {
         let estimate = try XCTUnwrap(
             manifest().credits(
@@ -197,6 +221,13 @@ final class RateCardTests: XCTestCase {
         XCTAssertEqual(parsed.quotaObservations[1].executionContext?.rateCardMode, .automatic)
         XCTAssertEqual(parsed.quotaObservations[1].executionContext?.rateCardVersion, "current")
         XCTAssertNotNil(parsed.quotaObservations[1].creditEstimate)
+    }
+
+    func testUnknownVariantCannotBorrowAnExactRate() throws {
+        let version = try XCTUnwrap(manifest().versions.last)
+        XCTAssertNil(version.bestModelRate(for: "gpt-5.6-sol-unknown"))
+        XCTAssertNil(version.bestModelRate(for: "fake-gpt-5.6-sol"))
+        XCTAssertNotNil(version.bestModelRate(for: "GPT-5.6-SOL"))
     }
 
     private func manifest() -> RateCardManifest {

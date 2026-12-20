@@ -25,7 +25,7 @@ final class RadarClientTests: XCTestCase {
         let client = makeClient()
 
         let result = try await client.fetch(
-            cacheValidators: CacheValidators(etag: "old-etag", lastModified: "old-date")
+            cacheValidators: CacheValidators(etag: "old-etag", lastModified: "old-date", sourceURL: "https://example.test/current.json")
         )
 
         guard case let .modified(snapshot) = result else {
@@ -118,7 +118,7 @@ final class RadarClientTests: XCTestCase {
         }
 
         let result = try await makeClient().fetch(
-            cacheValidators: CacheValidators(etag: "etag", lastModified: nil)
+            cacheValidators: CacheValidators(etag: "etag", lastModified: nil, sourceURL: "https://example.test/current.json")
         )
 
         guard case let .notModified(validators) = result else {

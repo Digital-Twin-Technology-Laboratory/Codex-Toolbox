@@ -46,7 +46,8 @@ public enum RadarRefreshResult: Sendable, Equatable {
 
     public static func comparing(previous: RadarSnapshot?, current: RadarRepositoryState) -> Self {
         guard !current.refreshFailed, let snapshot = current.snapshot,
-              !snapshot.benchmarks.isEmpty, snapshot.managed?.status != "no_data" else { return .failed }
+              !snapshot.benchmarks.isEmpty, snapshot.managed?.status != "upstream_error",
+              snapshot.managed?.status != "no_data" else { return .failed }
         guard let previous else { return .updated }
         func models(_ snapshot: RadarSnapshot) -> [ModelBenchmark] {
             snapshot.benchmarks.sorted { $0.id < $1.id }.map {

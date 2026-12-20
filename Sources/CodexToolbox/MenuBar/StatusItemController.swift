@@ -78,7 +78,7 @@ final class StatusItemController: NSObject {
                 onPreferredWidthChange: { [weak self] width in
                     Task { @MainActor in self?.entries[configuration.id]?.item.length = ceil(max(1, width)) }
                 }
-            ).frame(height: 22).allowsHitTesting(false))
+            ).allowsHitTesting(false))
             hostingView.translatesAutoresizingMaskIntoConstraints = false
             button.addSubview(hostingView)
             NSLayoutConstraint.activate([
@@ -87,7 +87,7 @@ final class StatusItemController: NSObject {
                 hostingView.topAnchor.constraint(equalTo: button.topAnchor),
                 hostingView.bottomAnchor.constraint(equalTo: button.bottomAnchor)
             ])
-            item.length = max(30, hostingView.fittingSize.width)
+            item.length = ceil(max(1, hostingView.fittingSize.width))
             entries[configuration.id] = Entry(item: item, button: button)
         }
     }

@@ -128,9 +128,9 @@ public enum ModelCatalog {
     }
 
     public static func sorted(_ benchmarks: [ModelBenchmark]) -> [ModelBenchmark] {
-        benchmarks.sorted { lhs, rhs in
-            let left = lhs.catalogEntry
-            let right = rhs.catalogEntry
+        benchmarks.map { (model: $0, entry: $0.catalogEntry) }.sorted { lhs, rhs in
+            let left = lhs.entry
+            let right = rhs.entry
 
             if left.familySortOrder != right.familySortOrder {
                 return left.familySortOrder < right.familySortOrder
@@ -148,8 +148,8 @@ public enum ModelCatalog {
             if left.modelSortKey != right.modelSortKey {
                 return left.modelSortKey.localizedStandardCompare(right.modelSortKey) == .orderedAscending
             }
-            return lhs.id.localizedStandardCompare(rhs.id) == .orderedAscending
-        }
+            return lhs.model.id.localizedStandardCompare(rhs.model.id) == .orderedAscending
+        }.map(\.model)
     }
 
     public static func grouped(_ benchmarks: [ModelBenchmark]) -> [ModelCatalogFamilyGroup] {

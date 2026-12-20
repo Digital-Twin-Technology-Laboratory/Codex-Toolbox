@@ -9,9 +9,9 @@ final class ManagedPublicDataTests: XCTestCase, @unchecked Sendable {
         config.protocolClasses = [OwnedProtocol.self]
         return URLSession(configuration: config)
     }
-    func testAllPublicEndpointsBelongToWebsite() {
+    func testAllPublicEndpointsUseDedicatedToolboxHost() {
         for url in [AppMetadata.radarJSONURL, AppMetadata.stationRecommendationsURL, AppMetadata.rateCardManifestURL, AppMetadata.apiPriceManifestURL] {
-            XCTAssertEqual(url.host, "zjwspace.cn")
+            XCTAssertEqual(url.host, "toolbox.zy3dprint.cn")
             XCTAssertTrue(url.path.hasPrefix("/api/codex-toolbox/v1/"))
         }
     }
@@ -37,10 +37,33 @@ final class ManagedPublicDataTests: XCTestCase, @unchecked Sendable {
         }
         guard case .notModified = try await client.fetch(cacheValidators: value.validators) else { return XCTFail() }
     }
+    func testNoRecommendationsPreservesCacheWithoutClaimingFreshness() async throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let repository = StationRecommendationRepository(
+            client: URLSessionStationRecommendationClient(session: session()),
+            store: StationRecommendationStore(fileURL: url.appendingPathComponent("recommendations.json"))
+        )
+        let empty = Data(#"{"schema":1,"mode":"unavailable","managed":{"revision":0,"generation":0,"status":"no_data"},"recommendations":[]}"#.utf8)
+        OwnedProtocol.handler = { _ in (200, empty) }
+        let cold = await repository.refresh()
+        XCTAssertEqual(cold, .empty)
+        OwnedProtocol.handler = { _ in
+            (200, Data(#"{"schema":1,"mode":"test","managed":{"revision":1,"generation":1,"status":"current"},"recommendations":[{"key":"daily_development","items":[{"model":"test","effort":"high"}]}]}"#.utf8))
+        }
+        let valid = await repository.refresh()
+        XCTAssertNotNil(valid.snapshot)
+        OwnedProtocol.handler = { _ in (200, empty) }
+        let retained = await repository.refresh()
+        XCTAssertNil(retained.errorMessage)
+        XCTAssertTrue(retained.isStale)
+        XCTAssertEqual(retained.snapshot, valid.snapshot)
+    }
+
     func testPriceClientsRejectUnsolicited304AndOnlySendMatchingValidators() async throws {
         for owned in [false, true] {
             OwnedProtocol.handler = { request in
-                XCTAssertEqual(request.url?.host, "zjwspace.cn")
+                XCTAssertEqual(request.url?.host, "toolbox.zy3dprint.cn")
                 XCTAssertEqual(request.value(forHTTPHeaderField: "If-None-Match"), owned ? "owned" : nil)
                 return (304, Data())
             }

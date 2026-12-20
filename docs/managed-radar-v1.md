@@ -1,6 +1,6 @@
 # Codex Toolbox 榜单适配服务
 
-榜单协议最初实现于 1.4.1 / Build 59，Build 61 保持兼容。公共数据已扩展至四类，并接入网站认证后台；数据存储仍独立于 CMS 和计数库。Build 61 运维与部署以公共数据文档及验证记录为准。
+1.5.0 / Build 66 使用稳定接口 `https://toolbox.zy3dprint.cn/api/codex-toolbox/v1/`。2026-12-20 已完成切换。服务端可在现有协议范围内动态调整数据适配。
 
 ## 数据协议 v1
 
@@ -25,7 +25,17 @@
 
 评分为有限数值，越高越好；费用单位美元、耗时秒，缺失用 null/省略，不能填 0。依赖不完整指标的综合排名不可用。允许新增可选字段；旧客户端忽略未知可选字段。未知协议版本/状态、重复档位、无效数值、日期倒退拒绝覆盖缓存。合法 `no_data` 仅用于没有成绩的冷启动；已有客户端缓存保留。
 
-## 适配与发布
+## Build 66 的四题自动适配
+
+优先选取通过校验的四题来源。先校验权重、摘要、时间和覆盖，再核对完整、明确授权的部分发布或已审核的区间结果。只有具备标量成绩的档位能进入榜单。跨口径以连续两次相同指纹整体切换，失败保留有效快照。评分、费用和耗时按每档真实完成时间对齐。每档合计费用标记为 `priceAggregation=sum`、`priceBasis=api_equivalent_estimate`。四题 `latest.date` 保持为空，完成时间写入 `sourceTestCompletedAt` 和 `recentDays`，避免旧读取器把本地下载时间作为趋势点。
+
+Nginx 使用 ETag 和精确修改时间，客户端同时带两种校验器时也可命中 304。迁移只保留旧快照内容，校验器仅在完整 URL 匹配时生效。
+
+## 早期版本历史记录
+
+下文保留 Build 59–63 的适配和旧站运维背景。旧站路径、网站部署脚本、旧定时器及其验证命令不适用于 Build 66。
+
+### 适配与发布
 
 - DeepSWE 表仅接受 schema 1 / deep-swe / binary-majority / rolling_window 3。评分沿用 `150 × sum(score_sum 或 p) / sum(n)`（两位小数）。GPT 费用是每格最近三次有效运行的中位数（六位小数），ultra 排除不完整费用；耗时为有效运行平均分钟保留两位后换算为秒。输入口径变化拒绝自动接收。
 - 非 GPT 费用存在尚未验证的上游纠正逻辑，当前置空；旧 Radar 综合成本指数也置空，不重新发明公式。本地加权可对完整指标的 GPT 档位计算。状态固定 historical，不能把 Cloudflare STALE 响应当实时恢复。
@@ -36,7 +46,7 @@
 - 有效旧数据一直保留。HTTP 成功和源成绩更新分别记录。同步异常仅更改状态/修订号；原成绩日期不变。同口径时间倒退需要显式启用/回退。
 - Nginx 静态 ETag 由文件长度与秒级 mtime 组成；发布器保证输出 mtime 单调递增，避免同秒同长度数据误判 304。忽略 If-Modified-Since，以 ETag 为准。快速手动发布可能令文件 mtime 略晚于实际时钟，正文时间仍真实。
 
-## 命令行
+### 命令行
 
 在服务器 `/srv/personal-site/toolbox-service` 执行：
 
@@ -53,7 +63,7 @@ python3 -m server.toolbox_feed --root /srv/personal-site/toolbox-data resume
 
 `rollback` 发布新的 revision/generation 并暂停自动同步，直到 resume 或新的 activate。不要直接把 public/radar.json 拷贝回旧文件或重置修订计数，否则客户端会拒绝倒退。
 
-## 部署与恢复
+### 部署与恢复
 
 1. 提交并推送网站分支，ECS 仓库只读 fetch。用指定完整 commit 的 git archive 提取本模块、测试和 ops 文件到 `/srv/personal-site/toolbox-releases/COMMIT`，不切换既有网站仓库/静态/CMS 版本。
 2. 记录线上 `/etc/nginx/sites-available/personal-site-public` 的 SHA-256。
@@ -65,14 +75,14 @@ python3 -m server.toolbox_feed --root /srv/personal-site/toolbox-data resume
 
 备份整个 toolbox-data 与 deployments/toolbox-*（包含规范状态和修订存档）。恢复必须保留 revision/generation 单调性；若数据状态丢失，先恢复最新备份并确认编号高于线上最后发布，再重新发布。不要回退 CMS 数据库。
 
-## 验证
+### 验证
 
 运行 `python3 -m unittest server.test_toolbox_feed server.test_deploy_toolbox -v`。客户端协议测试使用两个服务端适配器生成的合成样本，真实数据另外校对，不把合成分数发布到线上。客户端冷启动、升级、断网、304、切换、回退和重启测试与 UI 手动验收分开记录。
 
 后期若上游变化，只修改服务端 adapter 并通过契约测试；既有 v1 支持的评分/缺失指标/基准切换无需发客户端。新增客户端未知的能力、反向评分尺度、不同维度或原生功能仍须评估新版协议和客户端更新。
 
 
-## 自动选源兼容性（2026-10-11）
+### 自动选源兼容性（2026-10-11）
 
 服务端自动模式在已审核基准间选择有效候选，使用现有activation和递增generation整体切换；客户端仍只读取同一v1接口。新源150分制保持上游值，费用是API等效均值；无完整费用/耗时证据的档位仅保留评分，不补造综合指标。
 

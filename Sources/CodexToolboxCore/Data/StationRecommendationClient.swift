@@ -1,6 +1,7 @@
 import Foundation
 
 public enum StationRecommendationFetchResult: Sendable {
+    case noData
     case modified(StationRecommendationSnapshot)
     case notModified(CacheValidators)
 }
@@ -53,7 +54,7 @@ public final class URLSessionStationRecommendationClient: StationRecommendationR
     }
 
     public func fetch(cacheValidators: CacheValidators?) async throws -> StationRecommendationFetchResult {
-        let cacheValidators = cacheValidators?.sourceURL == endpoint.absoluteString ? cacheValidators : nil
+        let cacheValidators = cacheValidators?.applies(to: endpoint) == true ? cacheValidators : nil
         var request = URLRequest(url: endpoint)
         request.httpMethod = "GET"
         request.timeoutInterval = 15
@@ -100,6 +101,10 @@ public final class URLSessionStationRecommendationClient: StationRecommendationR
                 )
             }
             if let managed = payload.managed {
+                if managed.status == "no_data", managed.revision == 0, managed.generation == 0,
+                   payload.mode == "unavailable", payload.recommendations.isEmpty {
+                    return .noData
+                }
                 guard managed.revision > 0, managed.generation > 0,
                       ["current", "historical", "upstream_error"].contains(managed.status) else {
                     throw StationRecommendationClientError.invalidPayload("无效的数据状态。")

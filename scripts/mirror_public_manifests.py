@@ -4,23 +4,27 @@ import json
 from pathlib import Path
 import urllib.request
 
-BASE = 'https://zjwspace.cn/api/codex-toolbox/v1/'
+BASE = 'https://toolbox.zy3dprint.cn/api/codex-toolbox/v1/'
 
 
 def mirror(kind, path, write=False):
     if kind == 'codex-rate-card':
         from update_rate_card import validate_manifest
     elif kind == 'api-price-card':
-        from update_api_price_card import validate_manifest
+        from update_api_price_card import parse_datetime, validate_manifest
     else: raise ValueError('unknown manifest')
     local = json.loads(path.read_text())
-    request = urllib.request.Request(BASE + kind + '.json', headers={'Accept': 'application/json', 'User-Agent': 'CodexToolbox-CompatibilityMirror/1.4.1'})
+    request = urllib.request.Request(BASE + kind + '.json', headers={'Accept': 'application/json', 'User-Agent': 'CodexToolbox-CompatibilityMirror/1.5.0'})
     with urllib.request.urlopen(request, timeout=30) as response:
         if response.status != 200 or response.url != BASE + kind + '.json': raise ValueError('invalid owned feed response')
         data = response.read(8 * 1024 * 1024 + 1)
         if len(data) > 8 * 1024 * 1024: raise ValueError('manifest too large')
     remote = json.loads(data)
-    validate_manifest(local); validate_manifest(remote)
+    if kind == 'api-price-card':
+        validate_manifest(local, now=parse_datetime(local['generated_at']))
+    else:
+        validate_manifest(local)
+    validate_manifest(remote)
     by_id = {v['id']: v for v in remote['versions']}
     if any(by_id.get(v['id']) != v for v in local['versions']): raise ValueError('owned feed does not preserve bundled history')
     if write and local != remote: path.write_text(json.dumps(remote, ensure_ascii=False, indent=2) + '\n')

@@ -23,6 +23,7 @@ struct MenuBarLabel: View {
     var body: some View {
         content
             .foregroundStyle(isPreview ? Color.white : Color(nsColor: .labelColor))
+            .frame(height: 22)
             .fixedSize(horizontal: true, vertical: false)
             .background {
                 GeometryReader { geometry in
@@ -32,7 +33,7 @@ struct MenuBarLabel: View {
                     )
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .onPreferenceChange(MenuBarContentWidthPreferenceKey.self) { width in
                 onPreferredWidthChange(max(1, width))
             }

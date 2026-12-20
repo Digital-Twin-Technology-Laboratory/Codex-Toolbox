@@ -156,6 +156,10 @@ public actor StationRecommendationRepository {
                 let snapshot: StationRecommendationSnapshot
                 let unchanged: Bool
                 switch result {
+                case .noData:
+                    return StationRecommendationRepositoryState(
+                        snapshot: previous.snapshot, isStale: previous.snapshot != nil, errorMessage: nil
+                    )
                 case let .modified(value):
                     if let oldSnapshot = previous.snapshot, let old = oldSnapshot.managed {
                         guard let new = value.managed, new.revision >= old.revision, new.generation >= old.generation else {

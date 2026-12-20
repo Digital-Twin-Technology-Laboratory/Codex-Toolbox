@@ -10,7 +10,8 @@ public enum MetricFormatter {
 
     public static func benchmarkDateLabel(
         _ dateKey: String,
-        includesDetailedTime: Bool = true
+        includesDetailedTime: Bool = true,
+        timeZone: TimeZone = .current
     ) -> String {
         let value = dateKey.trimmingCharacters(in: .whitespacesAndNewlines)
         guard value.count >= 10 else { return dateKey }
@@ -27,18 +28,21 @@ public enum MetricFormatter {
                 return date
             }
 
-            let session = time.hour < 12 ? "AM" : "PM"
-            guard includesDetailedTime else {
-                return "\(date) · \(session)"
+            if let instant = sourceDate(value) {
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = timeZone
+                let c = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: instant)
+                if let year = c.year, let month = c.month, let day = c.day,
+                   let hour = c.hour, let minute = c.minute, let second = c.second {
+                    let localDate = String(format: "%04d-%02d-%02d", year, month, day)
+                    let clock = includesDetailedTime ? String(format: "%02d:%02d:%02d", hour, minute, second)
+                        : (hour < 12 ? "AM" : "PM")
+                    return localDate + " · " + clock
+                }
             }
-
-            let detailedTime = String(
-                format: "%02d:%02d:%02d",
-                time.hour,
-                time.minute,
-                time.second
-            )
-            return "\(date) · \(detailedTime)"
+            let clock = includesDetailedTime ? String(format: "%02d:%02d:%02d", time.hour, time.minute, time.second)
+                : (time.hour < 12 ? "AM" : "PM")
+            return date + " · " + clock
         }
 
         if separator == "-" {
@@ -201,7 +205,9 @@ public enum MetricFormatter {
 
 public extension MetricFormatter {
     static func sourceDate(_ value: String) -> Date? {
-        (try? Date(value, strategy: .iso8601)) ?? ISO8601DateFormatter().date(from: value)
+        (try? Date(value, strategy: .iso8601))
+            ?? (try? Date(value, strategy: .iso8601.time(includingFractionalSeconds: true)))
+            ?? ISO8601DateFormatter().date(from: value)
     }
 
     static func chineseAccountDate(_ date: Date) -> String {

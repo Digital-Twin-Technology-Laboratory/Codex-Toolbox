@@ -47,7 +47,7 @@ public final class URLSessionAPIPriceCardClient: APIPriceCardReading, @unchecked
     }
 
     public func fetch(cacheValidators: CacheValidators?) async throws -> APIPriceCardFetchResult {
-        let cacheValidators = cacheValidators?.sourceURL == endpoint.absoluteString ? cacheValidators : nil
+        let cacheValidators = cacheValidators?.applies(to: endpoint) == true ? cacheValidators : nil
         var request = URLRequest(url: endpoint)
         request.httpMethod = "GET"
         request.timeoutInterval = 15

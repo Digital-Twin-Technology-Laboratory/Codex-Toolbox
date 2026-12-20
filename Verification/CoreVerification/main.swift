@@ -48,9 +48,15 @@ if let index = CommandLine.arguments.firstIndex(of: "--public-feeds-base"), Comm
     let recommendations = try await URLSessionStationRecommendationClient(session: session, endpoint: base.appendingPathComponent("recommendations.json")).fetch(cacheValidators: nil)
     let rates = try await URLSessionRateCardClient(session: session, endpoint: base.appendingPathComponent("codex-rate-card.json")).fetch(cacheValidators: nil)
     let prices = try await URLSessionAPIPriceCardClient(session: session, endpoint: base.appendingPathComponent("api-price-card.json")).fetch(cacheValidators: nil)
-    guard case let .modified(r) = radar, case let .modified(rec) = recommendations,
+    let recommendationCount: Int
+    switch recommendations {
+    case .modified(let snapshot): recommendationCount = snapshot.scenarios.count
+    case .noData: recommendationCount = 0
+    case .notModified: fatalError("Unexpected 304 without a recommendation cache")
+    }
+    guard case let .modified(r) = radar,
           case let .modified(rate, _) = rates, case let .modified(price, _) = prices else { fatalError("Expected four feeds") }
-    print("Four public feeds verified: models=\(r.benchmarks.count), recommendations=\(rec.scenarios.count), rates=\(rate.currentVersion), prices=\(price.currentVersion)")
+    print("Four public feeds verified: models=\(r.benchmarks.count), recommendations=\(recommendationCount), rates=\(rate.currentVersion), prices=\(price.currentVersion)")
     exit(0)
 }
 

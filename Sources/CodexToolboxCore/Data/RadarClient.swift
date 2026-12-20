@@ -7,6 +7,10 @@ public struct CacheValidators: Codable, Hashable, Sendable {
 
     public var sourceURL: String?
 
+    func applies(to endpoint: URL) -> Bool {
+        sourceURL == endpoint.absoluteString && (etag?.isEmpty == false || lastModified?.isEmpty == false)
+    }
+
     public init(etag: String? = nil, lastModified: String? = nil, sourceURL: String? = nil) {
         self.etag = etag
         self.lastModified = lastModified
