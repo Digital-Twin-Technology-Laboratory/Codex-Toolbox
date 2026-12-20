@@ -1,38 +1,396 @@
 {
+  "current_version": "2026-12-20",
+  "generated_at": "2026-12-20T15:48:13Z",
   "schema": 1,
-  "current_version": "2026-08-05",
-  "generated_at": "2026-08-05T00:00:00Z",
   "sources": [
     "https://help.openai.com/en/articles/20001106-codex-rate-card",
-    "https://learn.chatgpt.com/docs/agent-configuration/speed"
+    "https://learn.chatgpt.com/docs/agent-configuration/speed",
+    "https://help.openai.com/articles/12642688",
+    "https://learn.chatgpt.com/docs/pricing?codex-pricing-speed=fast"
   ],
   "versions": [
     {
-      "id": "2026-08-05",
       "effective_at": "2026-08-05T00:00:00Z",
-      "models": [
-        {"id":"gpt-5.6-sol","aliases":["gpt-5.6-sol","gpt-5.6"],"input_credits_per_million":125,"cached_input_credits_per_million":12.5,"output_credits_per_million":750},
-        {"id":"gpt-5.6-terra","aliases":["gpt-5.6-terra"],"input_credits_per_million":50,"cached_input_credits_per_million":5,"output_credits_per_million":300},
-        {"id":"gpt-5.6-luna","aliases":["gpt-5.6-luna"],"input_credits_per_million":5,"cached_input_credits_per_million":0.5,"output_credits_per_million":30},
-        {"id":"gpt-5.5-cyber","aliases":["gpt-5.5-cyber"],"input_credits_per_million":312.5,"cached_input_credits_per_million":31.25,"output_credits_per_million":1875},
-        {"id":"gpt-5.5","aliases":["gpt-5.5"],"input_credits_per_million":125,"cached_input_credits_per_million":12.5,"output_credits_per_million":750},
-        {"id":"gpt-5.4-mini","aliases":["gpt-5.4-mini"],"input_credits_per_million":18.75,"cached_input_credits_per_million":1.875,"output_credits_per_million":113},
-        {"id":"gpt-5.4","aliases":["gpt-5.4"],"input_credits_per_million":62.5,"cached_input_credits_per_million":6.25,"output_credits_per_million":375},
-        {"id":"gpt-5.3-codex","aliases":["gpt-5.3-codex"],"input_credits_per_million":43.75,"cached_input_credits_per_million":4.375,"output_credits_per_million":350},
-        {"id":"gpt-5.2","aliases":["gpt-5.2"],"input_credits_per_million":43.75,"cached_input_credits_per_million":4.375,"output_credits_per_million":350}
-      ],
       "fast_multipliers": [
-        {"model_prefix":"gpt-5.6","multiplier":2.5},
-        {"model_prefix":"gpt-5.5","multiplier":2.5},
-        {"model_prefix":"gpt-5.4","multiplier":2.0}
+        {
+          "model_prefix": "gpt-5.6",
+          "multiplier": 2.5
+        },
+        {
+          "model_prefix": "gpt-5.5",
+          "multiplier": 2.5
+        },
+        {
+          "model_prefix": "gpt-5.4",
+          "multiplier": 2.0
+        }
       ],
+      "id": "2026-08-05",
       "legacy_models": [
-        {"id":"gpt-5.6-sol","aliases":["gpt-5.6-sol","gpt-5.6"],"credits_per_message":14},
-        {"id":"gpt-5.6-terra","aliases":["gpt-5.6-terra"],"credits_per_message":6},
-        {"id":"gpt-5.6-luna","aliases":["gpt-5.6-luna"],"credits_per_message":1},
-        {"id":"gpt-5.5-cyber","aliases":["gpt-5.5-cyber"],"credits_per_message":56},
-        {"id":"gpt-5.5","aliases":["gpt-5.5"],"credits_per_message":14},
-        {"id":"gpt-5.4","aliases":["gpt-5.4"],"credits_per_message":7}
+        {
+          "aliases": [
+            "gpt-5.6-sol",
+            "gpt-5.6"
+          ],
+          "credits_per_message": 14,
+          "id": "gpt-5.6-sol"
+        },
+        {
+          "aliases": [
+            "gpt-5.6-terra"
+          ],
+          "credits_per_message": 6,
+          "id": "gpt-5.6-terra"
+        },
+        {
+          "aliases": [
+            "gpt-5.6-luna"
+          ],
+          "credits_per_message": 1,
+          "id": "gpt-5.6-luna"
+        },
+        {
+          "aliases": [
+            "gpt-5.5-cyber"
+          ],
+          "credits_per_message": 56,
+          "id": "gpt-5.5-cyber"
+        },
+        {
+          "aliases": [
+            "gpt-5.5"
+          ],
+          "credits_per_message": 14,
+          "id": "gpt-5.5"
+        },
+        {
+          "aliases": [
+            "gpt-5.4"
+          ],
+          "credits_per_message": 7,
+          "id": "gpt-5.4"
+        }
+      ],
+      "models": [
+        {
+          "aliases": [
+            "gpt-5.6-sol",
+            "gpt-5.6"
+          ],
+          "cached_input_credits_per_million": 12.5,
+          "id": "gpt-5.6-sol",
+          "input_credits_per_million": 125,
+          "output_credits_per_million": 750
+        },
+        {
+          "aliases": [
+            "gpt-5.6-terra"
+          ],
+          "cached_input_credits_per_million": 5,
+          "id": "gpt-5.6-terra",
+          "input_credits_per_million": 50,
+          "output_credits_per_million": 300
+        },
+        {
+          "aliases": [
+            "gpt-5.6-luna"
+          ],
+          "cached_input_credits_per_million": 0.5,
+          "id": "gpt-5.6-luna",
+          "input_credits_per_million": 5,
+          "output_credits_per_million": 30
+        },
+        {
+          "aliases": [
+            "gpt-5.5-cyber"
+          ],
+          "cached_input_credits_per_million": 31.25,
+          "id": "gpt-5.5-cyber",
+          "input_credits_per_million": 312.5,
+          "output_credits_per_million": 1875
+        },
+        {
+          "aliases": [
+            "gpt-5.5"
+          ],
+          "cached_input_credits_per_million": 12.5,
+          "id": "gpt-5.5",
+          "input_credits_per_million": 125,
+          "output_credits_per_million": 750
+        },
+        {
+          "aliases": [
+            "gpt-5.4-mini"
+          ],
+          "cached_input_credits_per_million": 1.875,
+          "id": "gpt-5.4-mini",
+          "input_credits_per_million": 18.75,
+          "output_credits_per_million": 113
+        },
+        {
+          "aliases": [
+            "gpt-5.4"
+          ],
+          "cached_input_credits_per_million": 6.25,
+          "id": "gpt-5.4",
+          "input_credits_per_million": 62.5,
+          "output_credits_per_million": 375
+        },
+        {
+          "aliases": [
+            "gpt-5.3-codex"
+          ],
+          "cached_input_credits_per_million": 4.375,
+          "id": "gpt-5.3-codex",
+          "input_credits_per_million": 43.75,
+          "output_credits_per_million": 350
+        },
+        {
+          "aliases": [
+            "gpt-5.2"
+          ],
+          "cached_input_credits_per_million": 4.375,
+          "id": "gpt-5.2",
+          "input_credits_per_million": 43.75,
+          "output_credits_per_million": 350
+        }
+      ]
+    },
+    {
+      "effective_at": "2026-12-20T15:48:13Z",
+      "fast_multipliers": [
+        {
+          "model_prefix": "gpt-5.6",
+          "multiplier": 2.5
+        },
+        {
+          "model_prefix": "gpt-5.5",
+          "multiplier": 2.5
+        },
+        {
+          "model_prefix": "gpt-5.4",
+          "multiplier": 2.0
+        }
+      ],
+      "fast_plan_rates": {
+        "business_models": [
+          "gpt-6.3-astra",
+          "gpt-6.2-astra",
+          "gpt-6.2-sol",
+          "gpt-6.1-terra",
+          "gpt-6.1-sol",
+          "gpt-6-astra",
+          "gpt-6-sol",
+          "gpt-6-luna"
+        ],
+        "business_until": "2026-12-31",
+        "personal": {
+          "gpt-6.2-astra": 2,
+          "gpt-6.2-sol": 2,
+          "gpt-6.3-astra": 2
+        }
+      },
+      "id": "2026-12-20",
+      "legacy_models": [
+        {
+          "aliases": [
+            "gpt-5.6-sol",
+            "gpt-5.6"
+          ],
+          "credits_per_message": 14,
+          "id": "gpt-5.6-sol"
+        },
+        {
+          "aliases": [
+            "gpt-5.6-terra"
+          ],
+          "credits_per_message": 6,
+          "id": "gpt-5.6-terra"
+        },
+        {
+          "aliases": [
+            "gpt-5.6-luna"
+          ],
+          "credits_per_message": 1,
+          "id": "gpt-5.6-luna"
+        },
+        {
+          "aliases": [
+            "gpt-5.5-cyber"
+          ],
+          "credits_per_message": 56,
+          "id": "gpt-5.5-cyber"
+        },
+        {
+          "aliases": [
+            "gpt-5.5"
+          ],
+          "credits_per_message": 14,
+          "id": "gpt-5.5"
+        },
+        {
+          "aliases": [
+            "gpt-5.4"
+          ],
+          "credits_per_message": 7,
+          "id": "gpt-5.4"
+        }
+      ],
+      "models": [
+        {
+          "aliases": [
+            "gpt-5.6-sol",
+            "gpt-5.6"
+          ],
+          "cached_input_credits_per_million": 12.5,
+          "id": "gpt-5.6-sol",
+          "input_credits_per_million": 125.0,
+          "output_credits_per_million": 750.0
+        },
+        {
+          "aliases": [
+            "gpt-5.6-terra"
+          ],
+          "cached_input_credits_per_million": 5.0,
+          "id": "gpt-5.6-terra",
+          "input_credits_per_million": 50.0,
+          "output_credits_per_million": 300.0
+        },
+        {
+          "aliases": [
+            "gpt-5.6-luna"
+          ],
+          "cached_input_credits_per_million": 0.5,
+          "id": "gpt-5.6-luna",
+          "input_credits_per_million": 5.0,
+          "output_credits_per_million": 30.0
+        },
+        {
+          "aliases": [
+            "gpt-5.5-cyber"
+          ],
+          "cached_input_credits_per_million": 31.25,
+          "id": "gpt-5.5-cyber",
+          "input_credits_per_million": 312.5,
+          "output_credits_per_million": 1875
+        },
+        {
+          "aliases": [
+            "gpt-5.5"
+          ],
+          "cached_input_credits_per_million": 12.5,
+          "id": "gpt-5.5",
+          "input_credits_per_million": 125,
+          "output_credits_per_million": 750
+        },
+        {
+          "aliases": [
+            "gpt-5.4-mini"
+          ],
+          "cached_input_credits_per_million": 1.875,
+          "id": "gpt-5.4-mini",
+          "input_credits_per_million": 18.75,
+          "output_credits_per_million": 113
+        },
+        {
+          "aliases": [
+            "gpt-5.4"
+          ],
+          "cached_input_credits_per_million": 6.25,
+          "id": "gpt-5.4",
+          "input_credits_per_million": 62.5,
+          "output_credits_per_million": 375
+        },
+        {
+          "aliases": [
+            "gpt-5.3-codex"
+          ],
+          "cached_input_credits_per_million": 4.375,
+          "id": "gpt-5.3-codex",
+          "input_credits_per_million": 43.75,
+          "output_credits_per_million": 350
+        },
+        {
+          "aliases": [
+            "gpt-5.2"
+          ],
+          "cached_input_credits_per_million": 4.375,
+          "id": "gpt-5.2",
+          "input_credits_per_million": 43.75,
+          "output_credits_per_million": 350
+        },
+        {
+          "aliases": [
+            "gpt-6-astra"
+          ],
+          "cached_input_credits_per_million": 25.0,
+          "id": "gpt-6-astra",
+          "input_credits_per_million": 250.0,
+          "output_credits_per_million": 1250.0
+        },
+        {
+          "aliases": [
+            "gpt-6-luna"
+          ],
+          "cached_input_credits_per_million": 0.25,
+          "id": "gpt-6-luna",
+          "input_credits_per_million": 2.5,
+          "output_credits_per_million": 12.5
+        },
+        {
+          "aliases": [
+            "gpt-6-sol"
+          ],
+          "cached_input_credits_per_million": 5.0,
+          "id": "gpt-6-sol",
+          "input_credits_per_million": 50.0,
+          "output_credits_per_million": 250.0
+        },
+        {
+          "aliases": [
+            "gpt-6.1-sol"
+          ],
+          "cached_input_credits_per_million": 2.5,
+          "id": "gpt-6.1-sol",
+          "input_credits_per_million": 50.0,
+          "output_credits_per_million": 250.0
+        },
+        {
+          "aliases": [
+            "gpt-6.1-terra"
+          ],
+          "cached_input_credits_per_million": 1.25,
+          "id": "gpt-6.1-terra",
+          "input_credits_per_million": 25.0,
+          "output_credits_per_million": 125.0
+        },
+        {
+          "aliases": [
+            "gpt-6.2-astra"
+          ],
+          "cached_input_credits_per_million": 10.0,
+          "id": "gpt-6.2-astra",
+          "input_credits_per_million": 200.0,
+          "output_credits_per_million": 1000.0
+        },
+        {
+          "aliases": [
+            "gpt-6.2-sol"
+          ],
+          "cached_input_credits_per_million": 2.5,
+          "id": "gpt-6.2-sol",
+          "input_credits_per_million": 50.0,
+          "output_credits_per_million": 250.0
+        },
+        {
+          "aliases": [
+            "gpt-6.3-astra"
+          ],
+          "cached_input_credits_per_million": 10.0,
+          "id": "gpt-6.3-astra",
+          "input_credits_per_million": 200.0,
+          "output_credits_per_million": 1000.0
+        }
       ]
     }
   ]
