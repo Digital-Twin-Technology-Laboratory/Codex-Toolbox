@@ -48,6 +48,12 @@ public enum RankingEngine {
                   let maximum = scores.max(),
                   let best = rows.first(where: { $0.latest?.score == maximum }) else { return nil }
             let mean = scores.reduce(0, +) / Double(scores.count)
+            // Use the verified upstream precision. Older caches lack this field.
+            if let official = rows.first(where: { $0.officialModelMean != nil }),
+               let published = official.officialModelMean, abs(published - mean) < 1e-6,
+               official.latest?.score == maximum {
+                return Candidate(benchmark: official, value: published)
+            }
             return Candidate(benchmark: best, value: mean)
         }.sorted {
             if $0.value != $1.value { return $0.value > $1.value }

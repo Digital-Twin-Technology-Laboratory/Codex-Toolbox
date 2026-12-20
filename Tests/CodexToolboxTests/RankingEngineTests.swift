@@ -14,7 +14,10 @@ final class RankingEngineTests: XCTestCase {
         XCTAssertEqual(iq.map(\.id), ["apersistent", "bmax"])
         XCTAssertEqual(iq[0].value, 138.3, accuracy: 1e-8)
         XCTAssertEqual(iq[0].formattedValue(mode: .localWeighted), "138.30")
-        let edge = RankingEngine.modelMeans([row("c", "high", 130.61499999999998, 3)])
+        let source = row("c", "high", 130.615, 3)
+        let edge = RankingEngine.modelMeans([ModelBenchmark(
+            id: source.id, label: source.label, model: source.model, reasoningEffort: source.reasoningEffort,
+            latest: source.latest, recentDays: [], officialModelMean: 130.61499999999998)])
         XCTAssertEqual(edge[0].formattedValue(mode: .localWeighted), "130.61")
         XCTAssertEqual(iq.first?.benchmark.latest?.score, 140.1)
         XCTAssertEqual(RankingEngine.rank(rows, by: .cost).first?.id, "alow")

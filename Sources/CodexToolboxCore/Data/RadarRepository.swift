@@ -52,7 +52,8 @@ public enum RadarRefreshResult: Sendable, Equatable {
         func models(_ snapshot: RadarSnapshot) -> [ModelBenchmark] {
             snapshot.benchmarks.sorted { $0.id < $1.id }.map {
                 ModelBenchmark(id: $0.id, label: $0.label, model: $0.model, reasoningEffort: $0.reasoningEffort,
-                               latest: $0.latest, recentDays: $0.recentDays.sorted { $0.date < $1.date })
+                               latest: $0.latest, recentDays: $0.recentDays.sorted { $0.date < $1.date },
+                               officialModelMean: $0.officialModelMean)
             }
         }
         return previous.sourceMonitoredAt == snapshot.sourceMonitoredAt

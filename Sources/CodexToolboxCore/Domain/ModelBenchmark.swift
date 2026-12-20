@@ -58,6 +58,7 @@ public struct ModelBenchmark: Codable, Hashable, Identifiable, Sendable {
     public let reasoningEffort: String
     public let latest: BenchmarkRecord?
     public let recentDays: [BenchmarkRecord]
+    public let officialModelMean: Double?
 
     public init(
         id: String,
@@ -65,7 +66,8 @@ public struct ModelBenchmark: Codable, Hashable, Identifiable, Sendable {
         model: String,
         reasoningEffort: String,
         latest: BenchmarkRecord?,
-        recentDays: [BenchmarkRecord]
+        recentDays: [BenchmarkRecord],
+        officialModelMean: Double? = nil
     ) {
         self.id = id
         self.label = label
@@ -73,6 +75,7 @@ public struct ModelBenchmark: Codable, Hashable, Identifiable, Sendable {
         self.reasoningEffort = reasoningEffort
         self.latest = latest
         self.recentDays = recentDays
+        self.officialModelMean = officialModelMean
     }
 
     public func value(for metric: RankingMetric) -> Double? {
