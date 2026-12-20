@@ -1,0 +1,51 @@
+name: Collect public OpenAI API prices
+
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: public-openai-price-capture
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main' && github.repository == 'Digital-Twin-Technology-Laboratory/Codex-Toolbox'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          sparse-checkout: |
+            scripts/collect_openai_prices.py
+          sparse-checkout-cone-mode: false
+      - name: Read and validate both official price tables
+        run: python3 -I -B scripts/collect_openai_prices.py "$RUNNER_TEMP/api-pricing.json"
+      - name: Publish only the validated price file
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref=refs/heads/codex/api-prices
+          parent=""
+          if git ls-remote --exit-code --heads origin "$ref" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "$ref"
+            parent=$(git rev-parse FETCH_HEAD)
+            test "$(git ls-tree --name-only FETCH_HEAD)" = api-pricing.json
+          else
+            test "$?" = 2
+          fi
+          blob=$(git hash-object -w "$RUNNER_TEMP/api-pricing.json")
+          tree=$(printf '100644 blob %s\tapi-pricing.json\n' "$blob" | git mktree)
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          message='Refresh public OpenAI prices [skip ci]'
+          if test -n "$parent"; then
+            commit=$(git commit-tree "$tree" -p "$parent" -m "$message")
+          else
+            commit=$(git commit-tree "$tree" -m "$message")
+          fi
+          git push origin "$commit:$ref"
