@@ -263,7 +263,15 @@ final class APIPriceCardTests: XCTestCase {
         )
 
         XCTAssertNoThrow(try decoded.validated())
-        XCTAssertEqual(decoded.activeVersion?.models.count, 8)
+        let activeIDs = Set(try XCTUnwrap(decoded.activeVersion).models.map(\.id))
+        let expected = [
+            "openai-gpt-5.5", "openai-gpt-5.6-sol", "openai-gpt-5.6-terra", "openai-gpt-5.6-luna",
+            "modelsdev-xai-grok-4.6", "modelsdev-moonshot-kimi-k3",
+            "modelsdev-deepseek-v4-flash", "modelsdev-deepseek-v4-pro",
+            "openai-gpt-6-astra", "openai-gpt-6-luna", "openai-gpt-6-sol", "openai-gpt-6.1-sol",
+            "openai-gpt-6.1-terra", "openai-gpt-6.2-astra", "openai-gpt-6.2-sol", "openai-gpt-6.3-astra"
+        ]
+        for id in expected { XCTAssertTrue(activeIDs.contains(id), "Missing bundled price for \(id)") }
     }
 
     func testLegacyUsageSummaryWithoutCostFieldsStillDecodes() throws {
