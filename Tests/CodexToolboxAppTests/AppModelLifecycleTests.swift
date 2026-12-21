@@ -30,6 +30,35 @@ final class AppModelLifecycleTests: XCTestCase, @unchecked Sendable {
     }
 
     @MainActor
+    func testOfficialBoardRanksEveryEffortByItsOwnScore() throws {
+        let model = try model(reader: GatedUsageReader())
+        let metadata = try JSONDecoder().decode(ManagedRadarMetadata.self, from: Data("""
+        {"schemaVersion":"codex-toolbox.radar.v1","revision":1,"generation":1,"publishedAt":"2026-12-20T09:00:00Z",
+         "checkedAt":"2026-12-20T09:00:00Z","status":"current","change":"sync","sources":[],
+         "dataset":{"id":"five-nailong-weighted-150-20261212","name":"Radar","scoreLabel":"五题总分","semanticsKey":"five"}}
+        """.utf8))
+        func row(_ name: String, _ effort: String, _ score: Double, _ cost: Double, mean: Double? = nil) -> ModelBenchmark {
+            ModelBenchmark(id: name + effort, label: name + " " + effort, model: name, reasoningEffort: effort,
+                latest: BenchmarkRecord(date: "", score: score, status: nil, passed: nil, tasks: 5,
+                                        wallSeconds: cost * 100, costUSD: cost), recentDays: [], officialModelMean: mean)
+        }
+        let a = "gpt-6.3-astra", b = "gpt-6.2-astra"
+        let rows = [row(a, "persistent", 140.1, 27, mean: 138.3), row(a, "ultra", 138.65, 9),
+                    row(a, "high", 138.75, 5), row(a, "xhigh", 140.1, 8), row(a, "max", 140.1, 12),
+                    row(b, "max", 143.16, 10, mean: 135.03)]
+        let snapshot = RadarSnapshot(schemaVersion: metadata.schemaVersion, sourceMonitoredAt: nil, fetchedAt: Date(),
+                                     benchmarks: rows, validators: CacheValidators(), managed: metadata)
+        model.repositoryState = RadarRepositoryState(snapshot: snapshot, costHistory: [], isStale: false, errorMessage: nil)
+        let ranked = model.rankings(for: .iq)
+        XCTAssertEqual(model.radarScoreLabel, "五题总分")
+        XCTAssertEqual(ranked.map(\.value), [143.16, 140.1, 140.1, 140.1, 138.75, 138.65])
+        XCTAssertEqual(Set(ranked.map(\.id)), Set(rows.map(\.id)))
+        XCTAssertEqual(ranked.map { $0.benchmark.latest?.costUSD }, [10, 12, 27, 8, 5, 9])
+        XCTAssertEqual(model.rankings(for: .cost).first?.id, a + "high")
+        XCTAssertEqual(model.rankings(for: .overall).count, rows.count)
+    }
+
+    @MainActor
     func testRankingsFollowVisibilityButChecksDoNotInvalidateTrends() throws {
         let model = try model(reader: GatedUsageReader())
         let row = ModelBenchmark(id: "test", label: "Astra", model: "gpt-6.3-astra", reasoningEffort: "persistent",

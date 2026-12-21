@@ -2,28 +2,24 @@ import XCTest
 @testable import CodexToolboxCore
 
 final class RankingEngineTests: XCTestCase {
-    func testOfficialAverageKeepsFirstBestAndIndividualMetrics() {
+    func testFiveTaskScoresRankBeforeRoundingAndKeepTiedEfforts() {
         func row(_ model: String, _ effort: String, _ score: Double, _ cost: Double) -> ModelBenchmark {
-            let raw = benchmark(model + effort, iq: score, cost: cost, duration: cost)
-            return ModelBenchmark(id: raw.id, label: raw.label, model: model, reasoningEffort: effort,
-                                  latest: raw.latest, recentDays: [])
+            let sample = BenchmarkRecord(date: "", score: score, status: nil, passed: nil, tasks: 5,
+                                         wallSeconds: cost, costUSD: cost)
+            return ModelBenchmark(id: model + effort, label: model + effort, model: model,
+                                  reasoningEffort: effort, latest: sample, recentDays: [])
         }
         let rows = [row("a", "persistent", 140.1, 20), row("a", "max", 140.1, 10),
-                    row("a", "low", 134.7, 1), row("b", "max", 143.16, 5), row("b", "low", 126.9, 2)]
-        let iq = RankingEngine.modelMeans(rows)
-        XCTAssertEqual(iq.map(\.id), ["apersistent", "bmax"])
-        XCTAssertEqual(iq[0].value, 138.3, accuracy: 1e-8)
-        XCTAssertEqual(iq[0].formattedValue(mode: .localWeighted), "138.30")
-        let source = row("c", "high", 130.615, 3)
-        let edge = RankingEngine.modelMeans([ModelBenchmark(
-            id: source.id, label: source.label, model: source.model, reasoningEffort: source.reasoningEffort,
-            latest: source.latest, recentDays: [], officialModelMean: 130.61499999999998)])
-        XCTAssertEqual(edge[0].formattedValue(mode: .localWeighted), "130.61")
-        XCTAssertEqual(iq.first?.benchmark.latest?.score, 140.1)
+                    row("a", "low", 134.701, 1), row("b", "max", 143.16, 5), row("b", "low", 134.704, 2)]
+        let iq = RankingEngine.rank(rows, by: .iq)
+        XCTAssertEqual(iq.map(\.id), ["bmax", "amax", "apersistent", "blow", "alow"])
+        XCTAssertEqual(iq.map(\.value), [143.16, 140.1, 140.1, 134.704, 134.701])
+        XCTAssertEqual(iq[1].formattedValue(mode: .localWeighted), "140.10")
+        XCTAssertEqual(iq[0].formattedValue(mode: .localWeighted, compact: true), "143.16")
+        XCTAssertEqual(iq[1].benchmark.latest?.wallSeconds, 10)
         XCTAssertEqual(RankingEngine.rank(rows, by: .cost).first?.id, "alow")
         XCTAssertEqual(RankingEngine.rank(rows, by: .duration).count, 5)
         XCTAssertEqual(RankingEngine.rank(rows, by: .overall).count, 5)
-        XCTAssertEqual(RankingEngine.rank(rows, by: .iq).first?.id, "bmax")
     }
 
     func testSingleMetricRankingsUseCorrectDirection() {

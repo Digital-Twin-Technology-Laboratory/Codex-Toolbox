@@ -110,12 +110,9 @@ final class AppModel {
         if let cachedRankings, cachedRankings.key == key { return cachedRankings }
         let all = ModelCatalog.sorted(snapshot?.benchmarks ?? [])
         let visible = all.filter(settings.isModelVisible)
-        var rows = Dictionary(uniqueKeysWithValues: RankingMetric.allCases.map { metric in
+        let rows = Dictionary(uniqueKeysWithValues: RankingMetric.allCases.map { metric in
             (metric, RankingEngine.rank(visible, by: metric, weights: key.weights, overallMode: key.mode))
         })
-        if usesModelMeans, let snapshot {
-            rows[.iq] = RankingEngine.modelMeans(snapshot.benchmarks.filter(settings.isModelVisible))
-        }
         let result = Rankings(key: key, all: all, visible: visible, rows: rows)
         cachedRankings = result
         return result
@@ -216,9 +213,7 @@ final class AppModel {
             || ((snapshot?.managed?.checkedAt).flatMap(MetricFormatter.sourceDate).map { Date().timeIntervalSince($0) > 6.5 * 3600 } ?? false)
     }
     var errorMessage: String? { repositoryState.errorMessage }
-    var usesModelMeans: Bool { snapshot?.managed?.dataset.id == RankingEngine.officialFiveTaskID }
-    var radarScoreLabel: String { usesModelMeans ? "各档均分" : singleScoreLabel }
-    var singleScoreLabel: String { snapshot?.managed?.dataset.scoreLabel ?? "Radar IQ" }
+    var radarScoreLabel: String { snapshot?.managed?.dataset.scoreLabel ?? "Radar IQ" }
     var radarStatusLabel: String {
         if repositoryState.refreshFailed {
             return snapshot?.benchmarks.isEmpty == false ? "刷新失败 · 本地缓存" : "连接异常 · 暂无成绩"

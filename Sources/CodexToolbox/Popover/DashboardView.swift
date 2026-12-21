@@ -94,7 +94,7 @@ struct DashboardView: View {
             DashboardRootBackground()
         }
         .environment(\.dashboardTheme, appModel.settings.effectiveDashboardTheme)
-        .environment(\.radarScoreLabel, appModel.singleScoreLabel)
+        .environment(\.radarScoreLabel, appModel.radarScoreLabel)
         .task { await appModel.start() }
         .onAppear {
             scheduleScrollIndicatorUpdate()
@@ -401,7 +401,6 @@ struct DashboardView: View {
                 setExpandedMetric(nil)
             }
         )
-        .environment(\.radarScoreLabel, metric == .iq ? appModel.radarScoreLabel : appModel.singleScoreLabel)
     }
 
     private func setExpandedMetric(_ metric: RankingMetric?) {
